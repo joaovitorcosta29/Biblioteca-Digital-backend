@@ -1,9 +1,18 @@
 import { Router } from 'express';
-import { listarLivros, buscarLivroPorId } from '../controllers/livrosController.js';
+import {
+  listar,
+  buscarPorId,
+  criar,
+  atualizar,
+  excluir,
+} from '../controllers/livrosController.js';
 
 const router = Router();
 
-router.get('/livros', listarLivros);
-router.get('/livros/:id', buscarLivroPorId);
+router.get('/livros', listar);
+router.get('/livros/:id', buscarPorId);
+router.post('/livros', criar);
+router.put('/livros/:id', atualizar);
+router.delete('/livros/:id', excluir);
 
 export default router;

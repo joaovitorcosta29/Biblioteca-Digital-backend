@@ -16,23 +16,23 @@ model Usuario {
   @@map("usuarios")
 }
 
-model Categoria {
-  id       Int       @id @default(autoincrement())
-  nome     String    @unique
-  chamados Chamado[]
+model Genero {
+  id     Int     @id @default(autoincrement())
+  nome   String  @unique
+  livros Livro[]
 
-  @@map("categorias")
+  @@map("generos")
 }
 
-model Chamado {
-  id          Int       @id @default(autoincrement())
-  titulo      String
-  descricao   String?
-  prioridade  String    @default("media")
-  status      String    @default("aberto")
-  categoriaId Int
-  categoria   Categoria @relation(fields: [categoriaId], references: [id])
-  criadoEm    DateTime  @default(now())
+model Livro {
+  id       Int      @id @default(autoincrement())
+  titulo   String
+  isbn     String?  @unique
+  ano      Int?
+  status   String   @default("disponivel")
+  generoId Int
+  genero   Genero   @relation(fields: [generoId], references: [id])
+  criadoEm DateTime @default(now())
 
-  @@map("chamados")
+  @@map("livros")
 }
