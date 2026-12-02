@@ -1,89 +1,82 @@
-// Controller: as regras de cada operação de livros. Os dados vêm do banco (Prisma).
+// Controller de livros: as regras de cada operação. Os dados vêm do banco (Prisma).
 import { prisma } from '../lib/prisma.js';
+import { ErroApi } from '../erros.js';
+import { STATUS_VALIDOS, validarLivro, montarDados, lerId } from '../validacao/livroValidacao.js';
 
-// GET /api/livros
+// traz o gênero junto em todas as consultas
+const incluir = { genero: true };
+
+async function buscarOuFalhar(id) {
+  const livro = await prisma.livro.findUnique({ where: { id }, include: incluir });
+  if (!livro) {
+    throw new ErroApi(404, 'Livro não encontrado');
+  }
+  return livro;
+}
+
+async function conferirGenero(generoId) {
+  if (generoId === undefined) return;
+  const genero = await prisma.genero.findUnique({ where: { id: generoId } });
+  if (!genero) {
+    throw new ErroApi(400, 'Dados inválidos', ['generoId não existe']);
+  }
+}
+
+// GET /api/livros  (opcional: ?genero=ID)
 export async function listar(req, res) {
-  const livros = await prisma.livro.findMany({ orderBy: { id: 'asc' } });
+  const where = {};
+  if (req.query.genero !== undefined) {
+    where.generoId = lerId(req.query.genero);
+  }
+  const livros = await prisma.livro.findMany({ where, include: incluir, orderBy: { id: 'asc' } });
   res.json(livros);
 }
 
 // GET /api/livros/:id
 export async function buscarPorId(req, res) {
-  const id = Number(req.params.id);
-  if (!Number.isInteger(id)) {
-    return res.status(400).json({ erro: 'O id precisa ser um número' });
-  }
-  const livro = await prisma.livro.findUnique({ where: { id } });
-  if (!livro) {
-    return res.status(404).json({ erro: 'Livro não encontrado' });
-  }
-  res.json(livro);
+  res.json(await buscarOuFalhar(lerId(req.params.id)));
 }
 
-// POST /api/livros
+// POST /api/livros (precisa de login)
 export async function criar(req, res) {
-  // req.body vem vazio (undefined) se o cliente não enviar JSON; ?? {} evita o erro
-  const { titulo, isbn, ano, status, generoId } = req.body ?? {};
-  if (!titulo) {
-    return res.status(400).json({ erro: 'O campo titulo é obrigatório' });
-  }
-  if (!generoId) {
-    return res.status(400).json({ erro: 'O campo generoId é obrigatório' });
-  }
-  const genero = await prisma.genero.findUnique({ where: { id: Number(generoId) } });
-  if (!genero) {
-    return res.status(400).json({ erro: 'generoId não existe' });
-  }
-  // campos que não chegaram ficam undefined: o banco usa o valor padrão ou deixa vazio
-  const novo = await prisma.livro.create({
-    data: {
-      titulo,
-      isbn,
-      ano,
-      status,
-      generoId: genero.id,
-    },
-  });
+  const dados = req.body ?? {};
+  validarLivro(dados);
+  await conferirGenero(dados.generoId);
+  const novo = await prisma.livro.create({ data: montarDados(dados), include: incluir });
   res.status(201).json(novo);
 }
 
-// PUT /api/livros/:id
+// PUT /api/livros/:id (precisa de login)
 export async function atualizar(req, res) {
-  const id = Number(req.params.id);
-  if (!Number.isInteger(id)) {
-    return res.status(400).json({ erro: 'O id precisa ser um número' });
-  }
-  const existe = await prisma.livro.findUnique({ where: { id } });
-  if (!existe) {
-    return res.status(404).json({ erro: 'Livro não encontrado' });
-  }
+  const id = lerId(req.params.id);
+  await buscarOuFalhar(id);
   const dados = req.body ?? {};
-  if (dados.titulo === '') {
-    return res.status(400).json({ erro: 'O campo titulo não pode ficar vazio' });
-  }
-  // campos que não chegaram ficam undefined, e o Prisma não os altera
+  validarLivro(dados, true);
+  await conferirGenero(dados.generoId);
   const atualizado = await prisma.livro.update({
     where: { id },
-    data: {
-      titulo: dados.titulo,
-      isbn: dados.isbn,
-      ano: dados.ano,
-      status: dados.status,
-    },
+    data: montarDados(dados),
+    include: incluir,
   });
   res.json(atualizado);
 }
 
-// DELETE /api/livros/:id
+// DELETE /api/livros/:id (precisa de login)
 export async function excluir(req, res) {
-  const id = Number(req.params.id);
-  if (!Number.isInteger(id)) {
-    return res.status(400).json({ erro: 'O id precisa ser um número' });
-  }
-  const existe = await prisma.livro.findUnique({ where: { id } });
-  if (!existe) {
-    return res.status(404).json({ erro: 'Livro não encontrado' });
-  }
+  const id = lerId(req.params.id);
+  await buscarOuFalhar(id);
   await prisma.livro.delete({ where: { id } });
   res.status(204).send();
+}
+
+// PATCH /api/livros/:id/status (precisa de login): marcar emprestado / disponível
+export async function alterarStatus(req, res) {
+  const id = lerId(req.params.id);
+  await buscarOuFalhar(id);
+  const status = req.body?.status;
+  if (!STATUS_VALIDOS.includes(status)) {
+    throw new ErroApi(400, 'Dados inválidos', [`status precisa ser: ${STATUS_VALIDOS.join(', ')}`]);
+  }
+  const atualizado = await prisma.livro.update({ where: { id }, data: { status }, include: incluir });
+  res.json(atualizado);
 }
