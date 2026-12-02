@@ -7,7 +7,7 @@ import { ErroApi } from './erros.js';
 
 const app = express();
 
-app.use(cors());
+app.use(cors({ origin: process.env.FRONT_URL }));
 app.use(express.json());
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', horario: new Date().toISOString() });
