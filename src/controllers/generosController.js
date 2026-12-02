@@ -14,7 +14,6 @@ export async function criar(req, res) {
   if (typeof nome !== 'string' || nome.trim() === '') {
     throw new ErroApi(400, 'Dados inválidos', ['nome é obrigatório e precisa ser um texto']);
   }
-  // nome repetido: o banco recusa (@unique) e o app.js responde 409
   const novo = await prisma.genero.create({ data: { nome: nome.trim() } });
   res.status(201).json(novo);
 }
