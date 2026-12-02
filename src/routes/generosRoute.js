@@ -1,9 +1,10 @@
 import { Router } from 'express';
-import { listarGeneros, buscarGeneroPorId } from '../controllers/generosController.js';
+import { listar, criar } from '../controllers/generosController.js';
+import { autenticar } from '../middlewares/autenticar.js';
 
 const router = Router();
 
-router.get('/generos', listarGeneros);
-router.get('/generos/:id', buscarGeneroPorId);
+router.get('/', listar);
+router.post('/', autenticar, criar);
 
 export default router;

@@ -1,21 +1,19 @@
-// Controller de gêneros: os dados vêm do banco (Prisma).
+// Controller de gêneros: listar e cadastrar.
 import { prisma } from '../lib/prisma.js';
+import { ErroApi } from '../erros.js';
 
 // GET /api/generos
-export async function listarGeneros(req, res) {
-  const generos = await prisma.genero.findMany({ orderBy: { id: 'asc' } });
+export async function listar(req, res) {
+  const generos = await prisma.genero.findMany({ orderBy: { nome: 'asc' } });
   res.json(generos);
 }
 
-// GET /api/generos/:id
-export async function buscarGeneroPorId(req, res) {
-  const id = Number(req.params.id);
-  if (!Number.isInteger(id)) {
-    return res.status(400).json({ erro: 'O id precisa ser um número' });
+// POST /api/generos (precisa de login)
+export async function criar(req, res) {
+  const nome = req.body?.nome;
+  if (typeof nome !== 'string' || nome.trim() === '') {
+    throw new ErroApi(400, 'Dados inválidos', ['nome é obrigatório e precisa ser um texto']);
   }
-  const genero = await prisma.genero.findUnique({ where: { id } });
-  if (!genero) {
-    return res.status(404).json({ erro: 'Gênero não encontrado' });
-  }
-  res.json(genero);
+  const novo = await prisma.genero.create({ data: { nome: nome.trim() } });
+  res.status(201).json(novo);
 }

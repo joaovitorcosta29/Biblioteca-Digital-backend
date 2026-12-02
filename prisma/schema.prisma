@@ -27,8 +27,11 @@ model Genero {
 model Livro {
   id       Int      @id @default(autoincrement())
   titulo   String
+  autor    String
   isbn     String?  @unique
   ano      Int?
+  sinopse  String?
+  capaUrl  String?
   status   String   @default("disponivel")
   generoId Int
   genero   Genero   @relation(fields: [generoId], references: [id])
