@@ -5,6 +5,16 @@ export const STATUS_VALIDOS = ['disponivel', 'emprestado', 'indisponivel'];
 const eTexto = (v) => typeof v === 'string';
 const vazio = (v) => v === undefined || v === null || v === '';
 
+// O front manda genero_id, capa_url e disponivel (os nomes do guia do projeto).
+// O banco usa generoId, capaUrl e status. Esta função traduz a entrada UMA vez, aqui.
+// (Os nomes antigos generoId, capaUrl e status continuam funcionando no Postman.)
+export function normalizar(corpo = {}) {
+  const dados = { ...corpo };
+  if (dados.genero_id !== undefined) dados.generoId = dados.genero_id;
+  if (dados.capa_url !== undefined) dados.capaUrl = dados.capa_url;
+  return dados;
+}
+
 export function validarLivro(dados, parcial = false) {
   const erros = [];
   const anoAtual = new Date().getFullYear();
@@ -21,7 +31,7 @@ export function validarLivro(dados, parcial = false) {
   }
   if (!parcial || dados.generoId !== undefined) {
     if (!Number.isInteger(dados.generoId) || dados.generoId <= 0) {
-      erros.push('generoId é obrigatório e precisa ser um número inteiro');
+      erros.push('genero_id é obrigatório e precisa ser um número inteiro');
     }
   }
   if (!vazio(dados.ano)) {
@@ -38,7 +48,10 @@ export function validarLivro(dados, parcial = false) {
     erros.push('sinopse precisa ser um texto');
   }
   if (!vazio(dados.capaUrl) && !eTexto(dados.capaUrl)) {
-    erros.push('capaUrl precisa ser um texto');
+    erros.push('capa_url precisa ser um texto');
+  }
+  if (dados.disponivel !== undefined && typeof dados.disponivel !== 'boolean') {
+    erros.push('disponivel precisa ser true ou false');
   }
   if (dados.status !== undefined && !STATUS_VALIDOS.includes(dados.status)) {
     erros.push(`status precisa ser: ${STATUS_VALIDOS.join(', ')}`);
@@ -49,19 +62,25 @@ export function validarLivro(dados, parcial = false) {
   }
 }
 
-export function montarDados(dados) {
+function decidirStatus(dados, statusAtual) {
+  if (dados.status !== undefined) return dados.status;
+  if (typeof dados.disponivel !== 'boolean') return undefined;
+  if (dados.disponivel) return 'disponivel';
+  return statusAtual && statusAtual !== 'disponivel' ? statusAtual : 'emprestado';
+}
+
+export function montarDados(dados, statusAtual) {
   const limpar = (v) => (typeof v === 'string' ? v.trim() || null : v);
-  const dadosLivro = {
+  return {
     titulo: typeof dados.titulo === 'string' ? dados.titulo.trim() : undefined,
     autor: typeof dados.autor === 'string' ? dados.autor.trim() : undefined,
     isbn: limpar(dados.isbn),
     ano: dados.ano === '' ? null : dados.ano,
     sinopse: limpar(dados.sinopse),
     capaUrl: limpar(dados.capaUrl),
-    status: dados.status,
+    status: decidirStatus(dados, statusAtual),
     generoId: dados.generoId,
   };
-  return dadosLivro;
 }
 
 export function lerId(texto) {

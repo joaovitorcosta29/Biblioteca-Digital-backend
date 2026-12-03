@@ -7,7 +7,7 @@ import { ErroApi } from '../erros.js';
 // dados do usuário que podem sair na resposta (nunca o senhaHash)
 const publico = { id: true, nome: true, email: true, criadoEm: true };
 
-// POST /api/auth/cadastro
+// POST /usuarios  (e /api/auth/cadastro)
 export async function cadastrar(req, res) {
   const { nome, email, senha } = req.body ?? {};
   const erros = [];
@@ -25,15 +25,22 @@ export async function cadastrar(req, res) {
   }
   // guarda só o "hash" da senha: não dá para voltar à senha original
   const senhaHash = await bcrypt.hash(senha, 10);
-  // e-mail repetido: o banco recusa (@unique) e o app.js responde 409
-  const usuario = await prisma.usuario.create({
-    data: { nome: nome.trim(), email: email.trim().toLowerCase(), senhaHash },
-    select: publico,
-  });
-  res.status(201).json(usuario);
+  // e-mail repetido: o banco recusa (@unique) e a gente responde 409
+  try {
+    const usuario = await prisma.usuario.create({
+      data: { nome: nome.trim(), email: email.trim().toLowerCase(), senhaHash },
+      select: publico,
+    });
+    res.status(201).json(usuario);
+  } catch (erro) {
+    if (erro.code === 'P2002') {
+      throw new ErroApi(409, 'Este e-mail já está cadastrado');
+    }
+    throw erro;
+  }
 }
 
-// POST /api/auth/login
+// POST /login  (e /api/auth/login)
 export async function login(req, res) {
   const { email, senha } = req.body ?? {};
   if (typeof email !== 'string' || typeof senha !== 'string') {
