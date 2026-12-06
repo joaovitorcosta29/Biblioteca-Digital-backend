@@ -2,7 +2,7 @@
 
 Sistema de biblioteca online: o usuário se cadastra, faz login e gerencia o catálogo de livros, organizados por gênero, com controle de status (disponível ou não).
 
-Projeto final do Curso Técnico em Desenvolvimento Web · SENAI.
+Projeto final do Curso Técnico em Desenvolvimento de Sistemas · SENAI.
 
 API publicada: https://biblioteca-digital-backend-01ur.onrender.com/
 Front-end: https://biblioteca-digital-gestao.vercel.app
