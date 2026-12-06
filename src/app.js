@@ -8,7 +8,13 @@ import { ErroApi } from './erros.js';
 
 const app = express();
 
-app.use(cors({ origin: process.env.FRONT_URL }));
+const origensPermitidas = [
+  'https://biblioteca-digital-gestao.vercel.app',
+  'http://localhost:3000',
+  ...(process.env.FRONT_URL ? process.env.FRONT_URL.split(',') : []),
+].map((url) => url.trim().replace(/\/$/, ''));
+
+app.use(cors({ origin: origensPermitidas }));
 app.use(express.json());
 
 app.get('/health', (req, res) => {
@@ -33,17 +39,15 @@ app.get('/', (req, res) => {
       'PATCH /livros/:id/status',
       'DELETE /livros/:id',
     ],
-    observacao: 'As rotas do contrato do Prof. Junior (/api/auth/cadastro, /api/auth/login, /api/generos, /api/livros) continuam funcionando.',
+    observacao: 'As rotas do Prof. Junior (/api/auth/cadastro, /api/auth/login, /api/generos, /api/livros) continuam funcionando.',
   });
 });
 
-// Rotas do guia do front (Prof. Iago): /usuarios, /login, /generos, /livros
 app.post('/usuarios', cadastrar);
 app.post('/login', login);
 app.use('/generos', generosRoutes);
 app.use('/livros', livrosRoutes);
 
-// Rotas do contrato do back (Prof. Junior): as mesmas, com o prefixo /api
 app.use('/api/auth', authRoutes);
 app.use('/api/generos', generosRoutes);
 app.use('/api/livros', livrosRoutes);
